@@ -25,7 +25,7 @@ Built by **Pankaj Singh** — Performance & Growth Marketer since 2018 (Meta & G
 | [docs/local-ai-hermes.md](docs/local-ai-hermes.md) | Running AI on your own machine with Ollama and LM Studio, including Nous Hermes models — full privacy, no per-token bill |
 | [docs/use-cases.md](docs/use-cases.md) | Where AI earns its keep in marketing, job by job: ad copy, research, SEO, reporting, chatbots, lead scoring and more |
 | [docs/research.md](docs/research.md) | The verified fact base behind this repo — every price checked on official provider pages, 7 Dec 2026, with an honest "could not verify" list |
-| [prompts/](prompts/) | Copy-paste prompt files: [ad copy](prompts/ad-copy.md), [research](prompts/research.md), [SEO content](prompts/seo-content.md), [reporting](prompts/reporting.md) |
+| [prompts/](prompts/) | Copy-paste prompt files: [ad copy](prompts/ad-copy.md), [research](prompts/research.md), [SEO content](prompts/seo-content.md), [reporting](prompts/reporting.md), [creative briefs](prompts/creative-briefs.md) |
 | [tools/TOOLS.md](tools/TOOLS.md) | The AI tools guide: chat apps, API platforms, routers, local runners and automation connectors — with USE / TRY / SKIP verdicts |
 | [workflows/](workflows/) | Import-ready n8n workflows: AI ad copy pipeline, competitor scan to brief, reporting insights, SEO content prompt chain — all with human review built in |
 | [skills/](skills/) | Muse skills that run this system: ai-in-marketing, ai-models, local-ai-hermes, prompt-engineering-marketers |
@@ -59,7 +59,7 @@ These repos are one family — **one system for running marketing with AI**:
 This repo is the AI brain of the family — models, costs and prompts. The others hold the skills, the automations and the vertical playbooks.
 
 <p align="center">
-  <img src="https://media.giphy.com/media/1xVhhfrZNVv2AEaYF6/giphy.gif" width="220" alt="Celebration — huge shoutout to my brothers"/>
+  <img src="https://media.giphy.com/media/1xVhhfrZNVv2AEaYF6/200w.gif" width="220" alt="Celebration — huge shoutout to my brothers"/>
 </p>
 
 > 🙌 Huge Shoutout to My Brothers — [Bharat Singh](https://github.com/imbharat420) & [Techh Jork](https://github.com/techhjork) — the tech brains behind the scenes who patiently explain every tech bit to me and helped make all of this happen. Go follow them! ⭐
