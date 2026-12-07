@@ -1,0 +1,5 @@
+name: "local-ai-hermes"
+title: "Local AI with Hermes and Open Weight Models"
+description: "Run local models with Ollama, LM Studio and Nous Hermes style open weight models for private marketing work, with honest sizing, task fit and cloud fallback rules."
+category: "Work and knowledge"
+include_in_prompt: false

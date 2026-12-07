@@ -1,0 +1,231 @@
+{
+  "name": "AI Reporting Insights",
+  "nodes": [
+    {
+      "id": "eb5fd577-cf8a-46f8-82f7-8f6e23d8cf97",
+      "name": "Weekly Monday 9am",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 9,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "51726140-1f28-45e5-a33c-284f877b3b45",
+      "name": "Read Metrics Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [
+        460,
+        300
+      ],
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_METRICS_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Weekly Metrics"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": null,
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "YOUR_GOOGLE_ACCOUNT"
+        }
+      },
+      "notes": "Placeholder sheet: one row per campaign with spend, impressions, clicks, leads, CPL, ROAS for the week."
+    },
+    {
+      "id": "aef70434-19f4-4536-9a9f-fa1976a0c410",
+      "name": "Aggregate Metrics",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const rows=$input.all().map(i=>i.json);\nconst totalSpend=rows.reduce((s,r)=>s+(Number(r.spend)||0),0);\nconst totalLeads=rows.reduce((s,r)=>s+(Number(r.leads)||0),0);\nreturn [{json:{rows,totalSpend,totalLeads,blendedCPL: totalLeads? +(totalSpend/totalLeads).toFixed(2): null,period_end:new Date().toISOString()}}];"
+      }
+    },
+    {
+      "id": "9d8a5d2d-fcff-4f45-ba4c-4e63eff38623",
+      "name": "Write Insights",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        900,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "jsonBody": "{\"model\": \"gpt-4o-mini\", \"temperature\": 0.7, \"messages\": [{\"role\": \"system\", \"content\": \"You are a performance-marketing analyst. From the metrics JSON, write: top 3 wins, top 3 concerns, CPL/ROAS movements, and 3 next actions. Use ONLY numbers present in the input \\u2014 never invent metrics. If data is missing, say so.\"}, {\"role\": \"user\", \"content\": \"={{ JSON.stringify($json) }}\"}]}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "YOUR_OPENAI_API_KEY"
+        }
+      },
+      "notes": "Replace YOUR_OPENAI_API_KEY placeholder with your own OpenAI credential in n8n. Never hard-code a real key in this file."
+    },
+    {
+      "id": "51a37a37-fbc3-4d5c-8c4e-41f389bc2072",
+      "name": "Format Digest",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1120,
+        300
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d1",
+              "name": "digest",
+              "value": "={{ $json.choices[0].message.content }}",
+              "type": "string"
+            },
+            {
+              "id": "d2",
+              "name": "status",
+              "value": "DRAFT_FOR_HUMAN_REVIEW",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "notes": "HUMAN REVIEW REQUIRED: This digest is a draft. Review numbers against the source sheet / ad platform before forwarding to clients or stakeholders."
+    },
+    {
+      "id": "45200757-0c8d-4c48-9742-46654719f449",
+      "name": "Email Digest (Gmail)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1340,
+        300
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "subject": "Weekly Ads Insights \u2014 DRAFT for review",
+        "emailType": "text",
+        "message": "={{ $json.digest }}",
+        "options": {}
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "",
+          "name": "YOUR_GMAIL_ACCOUNT"
+        }
+      },
+      "notes": "Send only to yourself / internal team by default. Do not auto-send AI insights to clients without human review."
+    }
+  ],
+  "connections": {
+    "Weekly Monday 9am": {
+      "main": [
+        [
+          {
+            "node": "Read Metrics Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Metrics Sheet": {
+      "main": [
+        [
+          {
+            "node": "Aggregate Metrics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate Metrics": {
+      "main": [
+        [
+          {
+            "node": "Write Insights",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Insights": {
+      "main": [
+        [
+          {
+            "node": "Format Digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Digest": {
+      "main": [
+        [
+          {
+            "node": "Email Digest (Gmail)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

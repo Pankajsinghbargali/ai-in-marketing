@@ -1,0 +1,228 @@
+{
+  "name": "AI Ad Copy Pipeline",
+  "nodes": [
+    {
+      "id": "18c5d737-d5ec-4a24-8531-d52238b1b740",
+      "name": "Brief Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ad-copy-brief",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "notes": "Receives a brief form submission: product, audience, offer, tone, platform (Meta/Google)."
+    },
+    {
+      "id": "db2222fa-9803-435b-98d0-1059a6613ba1",
+      "name": "Normalise Brief",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        460,
+        300
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "product",
+              "value": "={{ $json.product }}",
+              "type": "string"
+            },
+            {
+              "id": "a2",
+              "name": "audience",
+              "value": "={{ $json.audience }}",
+              "type": "string"
+            },
+            {
+              "id": "a3",
+              "name": "offer",
+              "value": "={{ $json.offer }}",
+              "type": "string"
+            },
+            {
+              "id": "a4",
+              "name": "platform",
+              "value": "={{ $json.platform || 'Meta' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "c4570993-b9f1-4c9d-a14d-4135a88fbefd",
+      "name": "Generate Ad Copy Variants",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        680,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "jsonBody": "{\"model\": \"gpt-4o-mini\", \"temperature\": 0.7, \"messages\": [{\"role\": \"system\", \"content\": \"You are a performance-marketing copywriter for India (Meta and Google Ads, real estate/travel/B2B). Return 5 variants as JSON: headline (max 40 chars for Google, 125 for Meta primary text guidance), primary_text, description, cta. No false claims, no invented prices or discounts.\"}, {\"role\": \"user\", \"content\": \"={{ 'Product: '+$json.product+' | Audience: '+$json.audience+' | Offer: '+$json.offer+' | Platform: '+$json.platform }}\"}]}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "YOUR_OPENAI_API_KEY"
+        }
+      },
+      "notes": "Replace YOUR_OPENAI_API_KEY placeholder with your own OpenAI credential in n8n. Never hard-code a real key in this file."
+    },
+    {
+      "id": "4b055e1c-f4ed-467e-b97d-816e6e0c6575",
+      "name": "Parse Variants",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        900,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const raw=$input.first().json.choices?.[0]?.message?.content||'[]';\nlet v; try{v=JSON.parse(raw.replace(/```json|```/g,''));}catch(e){v=[{raw}]}\nconst arr=Array.isArray(v)?v:(v.variants||[v]);\nreturn arr.map(x=>({json:{...x,status:'PENDING_HUMAN_REVIEW',created:new Date().toISOString()}}));"
+      }
+    },
+    {
+      "id": "004673b4-8e20-4e26-8d30-71c27ad3336e",
+      "name": "Save to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [
+        1120,
+        300
+      ],
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Ad Copy Review"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": null,
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "YOUR_GOOGLE_ACCOUNT"
+        }
+      },
+      "notes": "HUMAN REVIEW REQUIRED: Rows land with status PENDING_HUMAN_REVIEW. A human must approve/edit in the sheet before any copy is used in a live ad. Nothing publishes automatically."
+    },
+    {
+      "id": "296f32b8-5dc9-4661-82aa-31b2ee52d2ea",
+      "name": "Notify Reviewer (Slack)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1340,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://hooks.slack.com/services/YOUR_SLACK_WEBHOOK_PATH",
+        "sendBody": true,
+        "contentType": "json",
+        "jsonBody": "={\"text\":\"New ad copy variants saved for human review. Approve in Google Sheets before use \u2014 do not publish unreviewed AI copy.\"}",
+        "options": {}
+      },
+      "notes": "Placeholder Slack webhook. Or swap for Gmail node with YOUR_GMAIL_ACCOUNT credential."
+    }
+  ],
+  "connections": {
+    "Brief Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalise Brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalise Brief": {
+      "main": [
+        [
+          {
+            "node": "Generate Ad Copy Variants",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Ad Copy Variants": {
+      "main": [
+        [
+          {
+            "node": "Parse Variants",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Variants": {
+      "main": [
+        [
+          {
+            "node": "Save to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save to Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Notify Reviewer (Slack)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

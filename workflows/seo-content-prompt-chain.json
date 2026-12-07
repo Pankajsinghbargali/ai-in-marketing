@@ -1,0 +1,277 @@
+{
+  "name": "SEO Content Prompt Chain",
+  "nodes": [
+    {
+      "id": "39ae3a87-5bd0-465f-866f-35383524892f",
+      "name": "Keyword Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "seo-content-chain",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "notes": "Input: keyword, audience, location (e.g. India/NCR), search_intent, word_count_target."
+    },
+    {
+      "id": "26097042-9c12-4c79-ba79-6392cd9cbdc9",
+      "name": "Normalise Keyword",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "k1",
+              "name": "keyword",
+              "value": "={{ $json.keyword }}",
+              "type": "string"
+            },
+            {
+              "id": "k2",
+              "name": "audience",
+              "value": "={{ $json.audience }}",
+              "type": "string"
+            },
+            {
+              "id": "k3",
+              "name": "intent",
+              "value": "={{ $json.search_intent || 'informational' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "c1fb2f9a-8dbf-45dc-a125-4e30e99073f2",
+      "name": "Step 1 - Content Brief",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        640,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "jsonBody": "{\"model\": \"gpt-4o-mini\", \"temperature\": 0.7, \"messages\": [{\"role\": \"system\", \"content\": \"Step 1 of 3: Create an SEO content brief only (no draft). Include: search intent, target reader, angle, questions to answer, internal-link suggestions, and facts that MUST be verified by a human before publishing.\"}, {\"role\": \"user\", \"content\": \"={{ JSON.stringify($json) }}\"}]}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "YOUR_OPENAI_API_KEY"
+        }
+      },
+      "notes": "Replace YOUR_OPENAI_API_KEY placeholder with your own OpenAI credential in n8n. Never hard-code a real key in this file."
+    },
+    {
+      "id": "5eb38538-2b21-4400-9337-ef3223aa0cbb",
+      "name": "Step 2 - Outline",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        840,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "jsonBody": "{\"model\": \"gpt-4o-mini\", \"temperature\": 0.7, \"messages\": [{\"role\": \"system\", \"content\": \"Step 2 of 3: Using the brief in the input, produce an H1/H2/H3 outline with a one-line note per section. Do not write the full draft yet.\"}, {\"role\": \"user\", \"content\": \"={{ JSON.stringify($json) }}\"}]}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "YOUR_OPENAI_API_KEY"
+        }
+      },
+      "notes": "Replace YOUR_OPENAI_API_KEY placeholder with your own OpenAI credential in n8n. Never hard-code a real key in this file."
+    },
+    {
+      "id": "de556edd-fb23-4250-b5d1-d9f2f2221f93",
+      "name": "Step 3 - First Draft",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1040,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "jsonBody": "{\"model\": \"gpt-4o-mini\", \"temperature\": 0.7, \"messages\": [{\"role\": \"system\", \"content\": \"Step 3 of 3: Using the outline in the input, write a first draft. Mark uncertain facts with [VERIFY]. No invented statistics, prices, or quotes. This is a draft for human editing, never auto-publish.\"}, {\"role\": \"user\", \"content\": \"={{ JSON.stringify($json) }}\"}]}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "YOUR_OPENAI_API_KEY"
+        }
+      },
+      "notes": "Replace YOUR_OPENAI_API_KEY placeholder with your own OpenAI credential in n8n. Never hard-code a real key in this file."
+    },
+    {
+      "id": "30aa87a2-6097-42cd-9b3a-9b50828a5abf",
+      "name": "Save Draft to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [
+        1240,
+        300
+      ],
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "SEO Drafts"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": null,
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "YOUR_GOOGLE_ACCOUNT"
+        }
+      },
+      "notes": "HUMAN REVIEW REQUIRED: Save here (or swap for a Google Docs node). A human must edit, fact-check [VERIFY] items, and approve before this draft is published anywhere."
+    },
+    {
+      "id": "b8125afe-a3e4-4c98-a49a-91d72f35a619",
+      "name": "Notify Editor (Slack)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1440,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://hooks.slack.com/services/YOUR_SLACK_WEBHOOK_PATH",
+        "sendBody": true,
+        "contentType": "json",
+        "jsonBody": "={\"text\":\"New SEO draft saved for human editing and fact-check. Do not publish unreviewed AI content.\"}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Keyword Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalise Keyword",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalise Keyword": {
+      "main": [
+        [
+          {
+            "node": "Step 1 - Content Brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Step 1 - Content Brief": {
+      "main": [
+        [
+          {
+            "node": "Step 2 - Outline",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Step 2 - Outline": {
+      "main": [
+        [
+          {
+            "node": "Step 3 - First Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Step 3 - First Draft": {
+      "main": [
+        [
+          {
+            "node": "Save Draft to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Draft to Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Notify Editor (Slack)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

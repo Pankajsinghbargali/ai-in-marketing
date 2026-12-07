@@ -1,0 +1,221 @@
+{
+  "name": "Competitor Scan to Brief",
+  "nodes": [
+    {
+      "id": "5b1b4e4a-81c2-41e4-8d29-cfd213428f86",
+      "name": "Weekly Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 9,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "1ccb61b0-f33d-4816-8ea0-dff3624c8f9f",
+      "name": "Fetch Competitor Page",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        460,
+        300
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://example-competitor.com/landing-page",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "responseFormat": "text"
+          }
+        }
+      },
+      "notes": "Replace URL with a public competitor landing page you are entitled to view. Respect robots.txt / site terms; do not scrape login-walled or paywalled pages."
+    },
+    {
+      "id": "37454082-a4f4-4df5-a128-65fdf4b6115e",
+      "name": "Trim Page Text",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const html=String($input.first().json.data||$input.first().json.body||'');\nconst text=html.replace(/<script[\\s\\S]*?<\\/script>/gi,'').replace(/<style[\\s\\S]*?<\\/style>/gi,'').replace(/<[^>]+>/g,' ').replace(/\\s+/g,' ').slice(0,8000);\nreturn [{json:{page_text:text,fetched_at:new Date().toISOString()}}];"
+      }
+    },
+    {
+      "id": "ecfd9f3b-41e3-4196-9e1c-4c6064ceedd6",
+      "name": "Summarise Changes",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        900,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "jsonBody": "{\"model\": \"gpt-4o-mini\", \"temperature\": 0.7, \"messages\": [{\"role\": \"system\", \"content\": \"You summarise a competitor landing page for a performance marketer. Output: headline/offer, pricing or offer claims AS WRITTEN on the page (do not invent), CTA, angles used, and 3 test ideas for our own ads. Flag anything unverified.\"}, {\"role\": \"user\", \"content\": \"={{ $json.page_text }}\"}]}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "YOUR_OPENAI_API_KEY"
+        }
+      },
+      "notes": "Replace YOUR_OPENAI_API_KEY placeholder with your own OpenAI credential in n8n. Never hard-code a real key in this file."
+    },
+    {
+      "id": "31e63d32-aa23-4950-b902-1dc8008398b2",
+      "name": "Save Brief to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [
+        1120,
+        300
+      ],
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Competitor Briefs"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": null,
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "YOUR_GOOGLE_ACCOUNT"
+        }
+      },
+      "notes": "HUMAN REVIEW REQUIRED: Verify the summary against the live page before acting. AI summaries can misread offers/prices."
+    },
+    {
+      "id": "9aee162e-b24a-4a66-b246-105add6788e6",
+      "name": "Alert Marketer (Gmail)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1340,
+        300
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "subject": "Competitor scan brief ready for review",
+        "emailType": "text",
+        "message": "A new competitor brief was saved to Google Sheets. Please review it before using any idea in a campaign. No changes were published automatically.",
+        "options": {}
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "",
+          "name": "YOUR_GMAIL_ACCOUNT"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Weekly Schedule": {
+      "main": [
+        [
+          {
+            "node": "Fetch Competitor Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Competitor Page": {
+      "main": [
+        [
+          {
+            "node": "Trim Page Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trim Page Text": {
+      "main": [
+        [
+          {
+            "node": "Summarise Changes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarise Changes": {
+      "main": [
+        [
+          {
+            "node": "Save Brief to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Brief to Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Alert Marketer (Gmail)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}
