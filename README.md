@@ -58,6 +58,10 @@ These repos are one family — **one system for running marketing with AI**:
 
 This repo is the AI brain of the family — models, costs and prompts. The others hold the skills, the automations and the vertical playbooks.
 
+> 🙌 Huge Shoutout to My Brothers — [Bharat Singh](https://github.com/imbharat420) & [Techh Jork](https://github.com/techhjork) — the tech brains behind the scenes who patiently explain every tech bit to me and helped make all of this happen. Go follow them! ⭐
+
+---
+
 ## ⭐ Make it yours
 
 - ⭐ **Star this repo** if it helped you pick the right model or save money on the wrong one
