@@ -1,5 +1,7 @@
 # 🤖 AI in Marketing
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE) ![Prompts](https://img.shields.io/badge/Prompts-27-purple)
+
 **Every way AI actually helps a marketer — the models, the APIs, the real costs, local AI you control yourself, ready prompts, and reusable skills. One repo, no hype.**
 
 AI will not run your marketing for you. But used well, it drafts your ad copy in minutes, reads a competitor's landing page before your coffee cools, turns a messy metrics sheet into a clear insight note, and answers a lead at 11 pm while you sleep. This repo is the practical map: which model for which job, what it really costs, how to call it through an API, how to run models on your own machine when client data cannot leave the building — and where a human must always stay in the loop.
