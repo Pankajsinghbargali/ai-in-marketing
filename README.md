@@ -58,6 +58,10 @@ These repos are one family — **one system for running marketing with AI**:
 
 This repo is the AI brain of the family — models, costs and prompts. The others hold the skills, the automations and the vertical playbooks.
 
+<p align="center">
+  <img src="https://media.giphy.com/media/1xVhhfrZNVv2AEaYF6/giphy.gif" width="220" alt="Celebration — huge shoutout to my brothers"/>
+</p>
+
 > 🙌 Huge Shoutout to My Brothers — [Bharat Singh](https://github.com/imbharat420) & [Techh Jork](https://github.com/techhjork) — the tech brains behind the scenes who patiently explain every tech bit to me and helped make all of this happen. Go follow them! ⭐
 
 ---
